@@ -12,6 +12,11 @@ updates:
     # Check the npm registry for updates every week
     schedule:
       interval: 'weekly'
+    groups:
+      vitest:
+        patterns:
+          - 'vitest'
+          - '@vitest/*'
 
   # Enable version updates for GitHub Actions
   - package-ecosystem: 'github-actions'
