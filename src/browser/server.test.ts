@@ -1,3 +1,4 @@
+import { createServer } from 'node:http'
 import { expect, it } from 'vitest'
 import { once } from 'node:events'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
@@ -9,9 +10,8 @@ import { startServer } from './server'
 it('serves only the selected PDF on loopback', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'resumefy-'))
   const pdf = join(dir, 'My #1.pdf')
-  const server = startServer(pdf, 0)
+  const { server } = await startServer(pdf, 0)
   try {
-    await once(server, 'listening')
     const { address, port } = server.address() as AddressInfo
     expect(address).toBe('127.0.0.1')
     const url = `http://${address}:${port}`
@@ -28,6 +28,28 @@ it('serves only the selected PDF on loopback', async () => {
     }
   } finally {
     server.close()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+it('uses a free loopback port if another service owns the requested port', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'preview-'))
+  const pdf = join(dir, 'sample.resume.pdf')
+  const other = createServer((_, res) => res.end('other service')).listen(0, '127.0.0.1')
+  try {
+    await once(other, 'listening')
+    const occupied = (other.address() as AddressInfo).port
+    await writeFile(pdf, 'expected PDF')
+    const { server, port } = await startServer(pdf, occupied)
+    try {
+      expect(port).not.toBe(occupied)
+      const response = await fetch(`http://127.0.0.1:${port}/sample.resume.pdf`)
+      expect(await response.text()).toBe('expected PDF')
+    } finally {
+      server.close()
+    }
+  } finally {
+    other.close()
     await rm(dir, { recursive: true, force: true })
   }
 })

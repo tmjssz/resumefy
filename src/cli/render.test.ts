@@ -65,7 +65,7 @@ describe('render', () => {
     launchSpy.mockImplementation(() => Promise.resolve(new Renderer(resumeFile, options, {} as ResumeBrowser)))
     renderSpy.mockImplementation(() => Promise.resolve())
     addMenuSpy.mockImplementation(() => Promise.resolve())
-    startFileServerSpy.mockImplementation(() => {})
+    startFileServerSpy.mockImplementation(async (port = 8080) => port)
     reloadPreviewSpy.mockImplementation(() => Promise.resolve())
     exitSpy.mockImplementation(() => {
       throw new Error('process.exit called')
@@ -140,6 +140,23 @@ describe('render', () => {
 
   describe('watch mode', () => {
     const watchOptions = { ...options, watch: true, headless: false }
+
+    it('closes the browser without adding a menu if server startup fails', async () => {
+      const close = vi.spyOn(Renderer.prototype, 'close').mockResolvedValueOnce(undefined)
+      const error = new Error('listen failed')
+      startFileServerSpy.mockRejectedValueOnce(error)
+      await expect(render(resumeFile, watchOptions)).rejects.toBe(error)
+      expect(close).toHaveBeenCalledOnce()
+      expect(addMenuSpy).not.toHaveBeenCalled()
+      close.mockRestore()
+    })
+
+    it('uses the bound preview port for the first render and subsequent saves', async () => {
+      startFileServerSpy.mockResolvedValueOnce(41234)
+      await render(resumeFile, watchOptions)
+      await mockFileChange(resumeFile)
+      expect(addMenuSpy.mock.calls).toEqual([['http://127.0.0.1:41234'], ['http://127.0.0.1:41234']])
+    })
 
     it('should start file server and watch for changes', async () => {
       await render(resumeFile, watchOptions)

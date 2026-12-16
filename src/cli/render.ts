@@ -24,6 +24,15 @@ export const render = async (
     { watch, headless },
   )
 
+  if (watch && !headless) {
+    try {
+      port = await renderer.startFileServer(port)
+    } catch (error) {
+      await renderer.close()
+      throw error
+    }
+  }
+
   await renderer
     .render()
     .then(() => renderer.addMenu(serverUrl(port)))
@@ -36,10 +45,6 @@ export const render = async (
 
   if (watch) {
     log.dim(`\nWatching ${underline(resumeFile)} for changes...`)
-
-    if (!headless) {
-      renderer.startFileServer(port)
-    }
 
     fs.watch(resumeFile, async (_event, filename) => {
       if (filename) {

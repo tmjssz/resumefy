@@ -155,8 +155,9 @@ export class Renderer {
   /**
    * Serve the generated PDF for watch mode
    */
-  startFileServer(port: number = 8080) {
-    startServer(path.resolve(this.#options.outDir, `${this.#filename}.pdf`), port)
+  async startFileServer(port: number = 8080) {
+    const preview = await startServer(path.resolve(this.#options.outDir, `${this.#filename}.pdf`), port)
+    return preview.port
   }
 
   /**

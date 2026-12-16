@@ -57,7 +57,7 @@ describe('Renderer', () => {
     stepLogSpy.mockImplementation(() => mockStepLogFn)
     logSpy.mockImplementation(() => {})
     successLogSpy.mockImplementation(() => {})
-    startServerSpy.mockImplementation(() => new Server())
+    startServerSpy.mockResolvedValue({ server: new Server(), port: 41234 })
   })
 
   afterEach(() => {
@@ -314,19 +314,19 @@ describe('Renderer', () => {
   })
 
   describe('startFileServer', () => {
-    it('should start file server listening on default port value', () => {
+    it('should start file server listening on default port value', async () => {
       const renderer = new Renderer(resumeFile, options, mockResumeBrowser)
 
-      renderer.startFileServer()
+      expect(await renderer.startFileServer()).toBe(41234)
 
       expect(startServerSpy).toHaveBeenCalledTimes(1)
       expect(startServerSpy).toHaveBeenCalledWith(expect.stringContaining('/output/test-resume.pdf'), 8080)
     })
 
-    it('should start file server listening on passed port', () => {
+    it('should start file server listening on passed port', async () => {
       const renderer = new Renderer(resumeFile, options, mockResumeBrowser)
 
-      renderer.startFileServer(3333)
+      expect(await renderer.startFileServer(3333)).toBe(41234)
 
       expect(startServerSpy).toHaveBeenCalledTimes(1)
       expect(startServerSpy).toHaveBeenCalledWith(expect.stringContaining('/output/test-resume.pdf'), 3333)
