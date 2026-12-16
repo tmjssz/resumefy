@@ -1,8 +1,7 @@
-import { TimeoutError, type Page } from 'puppeteer'
+import type { Page } from 'puppeteer'
 import { writeFile } from 'fs/promises'
 import path from 'path'
 import type { ResumeBrowser } from './ResumeBrowser'
-import { log } from '../cli/log'
 import { menu } from './menu'
 
 /**
@@ -53,13 +52,7 @@ export class ResumePage {
    * @returns Promise resolving when file is written
    */
   async pdf(dir: string, name: string) {
-    return this.page.pdf({ path: path.join(dir, `${name}.pdf`), format: 'a4', printBackground: true }).catch((err) => {
-      if (err instanceof TimeoutError) {
-        log.error(err.message)
-      } else {
-        throw err
-      }
-    })
+    return this.page.pdf({ path: path.join(dir, `${name}.pdf`), format: 'a4', printBackground: true })
   }
 
   /**

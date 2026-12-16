@@ -2,18 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { TimeoutError, type Page } from 'puppeteer'
 import { writeFile } from 'fs/promises'
 import { ResumePage } from './ResumePage'
-import { log } from '../cli/log'
 import { ResumeBrowser } from './ResumeBrowser'
 import * as menu from './menu'
 
 vi.mock('fs/promises', () => ({
   writeFile: vi.fn(),
-}))
-
-vi.mock('../cli/log', () => ({
-  log: {
-    error: vi.fn(),
-  },
 }))
 
 describe('ResumePage', () => {
@@ -96,13 +89,11 @@ describe('ResumePage', () => {
       })
     })
 
-    it('should log an error if PDF generation times out', async () => {
+    it('should reject with the original PDF timeout', async () => {
       const error = new TimeoutError('Timeout error')
       page.pdf.mockRejectedValueOnce(error)
 
-      await resumePage.pdf(dir, name)
-
-      expect(log.error).toHaveBeenCalledWith(error.message)
+      await expect(resumePage.pdf(dir, name)).rejects.toBe(error)
     })
 
     it('should throw an error if PDF generation fails with a non-timeout error', async () => {

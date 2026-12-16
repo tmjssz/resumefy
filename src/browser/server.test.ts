@@ -1,61 +1,33 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import express from 'express'
-import { log } from '../cli/log'
+import { expect, it } from 'vitest'
+import { once } from 'node:events'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { startServer } from './server'
 
-vi.mock('express', () => {
-  const use = vi.fn()
-  const listen = vi.fn((_, callback) => callback())
-  const staticMiddleware = vi.fn((path) => path)
+it('serves only the selected PDF on loopback', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'resumefy-'))
+  const pdf = join(dir, 'My #1.pdf')
+  const server = startServer(pdf, 0)
+  try {
+    await once(server, 'listening')
+    const { address, port } = server.address() as AddressInfo
+    expect(address).toBe('127.0.0.1')
+    const url = `http://${address}:${port}`
+    await writeFile(pdf, 'preview')
+    await writeFile(join(dir, 'resume.json'), '{}')
+    await writeFile(join(dir, 'other.pdf'), 'private')
 
-  const app = {
-    use,
-    listen,
+    const response = await fetch(`${url}/My%20%231.pdf`)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toBe('application/pdf')
+    expect(await response.text()).toBe('preview')
+    for (const file of ['resume.json', 'other.pdf']) {
+      expect((await fetch(`${url}/${file}`)).status).toBe(404)
+    }
+  } finally {
+    server.close()
+    await rm(dir, { recursive: true, force: true })
   }
-
-  const express = () => app
-  express.static = staticMiddleware
-
-  return { default: express }
-})
-
-vi.mock('../cli/log', () => ({
-  log: {
-    dim: vi.fn(),
-  },
-}))
-
-describe('startServer', () => {
-  const path = 'test-path'
-  const port = 8080
-  let app: ReturnType<typeof express>
-
-  beforeEach(() => {
-    app = express()
-  })
-
-  afterEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('should start an express server with the specified path and port', () => {
-    startServer(path, port)
-
-    expect(express.static).toHaveBeenCalledTimes(1)
-    expect(express.static).toHaveBeenCalledWith(path)
-
-    expect(app.use).toHaveBeenCalledTimes(1)
-    expect(app.use).toHaveBeenCalledWith(express.static(path))
-
-    expect(app.listen).toHaveBeenCalledTimes(1)
-    expect(app.listen).toHaveBeenCalledWith(port, expect.any(Function))
-
-    expect(log.dim).toHaveBeenCalledTimes(1)
-    expect(log.dim).toHaveBeenCalledWith(`Server listening on port: ${port}`)
-  })
-
-  it('should return the express app instance', () => {
-    const result = startServer(path, port)
-    expect(result).toEqual(app)
-  })
 })

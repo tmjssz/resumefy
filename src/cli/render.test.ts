@@ -88,7 +88,7 @@ describe('render', () => {
 
     expect(Renderer.prototype.render).toHaveBeenCalledTimes(1)
     expect(Renderer.prototype.addMenu).toHaveBeenCalledTimes(1)
-    expect(Renderer.prototype.addMenu).toHaveBeenCalledWith(`http://localhost:${options.port}`)
+    expect(Renderer.prototype.addMenu).toHaveBeenCalledWith(`http://127.0.0.1:${options.port}`)
     expect(Renderer.prototype.startFileServer).not.toHaveBeenCalled()
   })
 
@@ -123,7 +123,7 @@ describe('render', () => {
     it('should use default port 8080 if not passed', async () => {
       await render(resumeFile, { theme: options.theme })
 
-      expect(addMenuSpy).toHaveBeenCalledWith('http://localhost:8080')
+      expect(addMenuSpy).toHaveBeenCalledWith('http://127.0.0.1:8080')
     })
 
     it('should use inverted watch flag for headless by default', async () => {
@@ -190,6 +190,17 @@ describe('render', () => {
       expect(log.dim).toHaveBeenCalledWith(`\n[${date.toISOString()}]`, resumeFile, 'changed', '\n')
       expect(Renderer.prototype.reloadPreview).toHaveBeenCalledTimes(1)
       expect(Renderer.prototype.addMenu).toHaveBeenCalledTimes(2)
+    })
+
+    it('logs failed exports and keeps watching for the next save', async () => {
+      await render(resumeFile, watchOptions)
+      const error = new Error('PDF timeout')
+      renderSpy.mockRejectedValueOnce(error)
+      await mockFileChange(resumeFile)
+      expect(log.error).toHaveBeenCalledWith(error)
+      expect(reloadPreviewSpy).not.toHaveBeenCalled()
+      await mockFileChange(resumeFile)
+      expect(reloadPreviewSpy).toHaveBeenCalledTimes(1)
     })
 
     it('should do nothing if watch callback receives filename = null', async () => {

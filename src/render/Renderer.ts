@@ -43,7 +43,12 @@ export class Renderer {
     cliOptions?: RenderCliOptions,
   ) {
     const browser = await ResumeBrowser.launch(options)
-    return new Renderer(resumeFile, { theme, outDir }, browser, cliOptions)
+    try {
+      return new Renderer(resumeFile, { theme, outDir }, browser, cliOptions)
+    } catch (err) {
+      await browser.close().catch(log.error)
+      throw err
+    }
   }
 
   /**
@@ -115,15 +120,23 @@ export class Renderer {
       this.#writeFiles.bind(this),
     ]
 
-    await steps
-      .reduce(async (prev, step, i) => {
-        const logFn = this.#cliOptions ? log.step(i + 1, steps.length) : undefined
-        return prev.then(() => step(logFn))
-      }, Promise.resolve())
-      .catch((err) => {
-        this.#browser.error(err)
-        throw err
-      })
+    try {
+      for (const [i, step] of steps.entries()) {
+        await step(this.#cliOptions ? log.step(i + 1, steps.length) : undefined)
+      }
+    } catch (err) {
+      // A failed preview must not hide the original rendering error.
+      try {
+        await this.#browser.error(err)
+      } catch (previewError) {
+        log.error(previewError)
+      }
+      throw err
+    } finally {
+      if (!this.#cliOptions?.watch) {
+        await this.close()
+      }
+    }
 
     if (this.#cliOptions) {
       log.success('Resume rendered successfully 🎉')
@@ -137,17 +150,13 @@ export class Renderer {
         )
       })
     }
-
-    if (!this.#cliOptions || !this.#cliOptions?.watch) {
-      await this.close()
-    }
   }
 
   /**
-   * Start file server for the output directory
+   * Serve the generated PDF for watch mode
    */
   startFileServer(port: number = 8080) {
-    startServer(path.resolve(this.#options.outDir), port)
+    startServer(path.resolve(this.#options.outDir, `${this.#filename}.pdf`), port)
   }
 
   /**
@@ -155,7 +164,7 @@ export class Renderer {
    */
   async addMenu(serverUrl: string) {
     if (this.#cliOptions?.watch) {
-      await this.#browser.addMenu(`${serverUrl}/${this.#filename}.pdf`)
+      await this.#browser.addMenu(`${serverUrl}/${encodeURIComponent(this.#filename)}.pdf`)
     }
   }
 

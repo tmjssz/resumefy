@@ -1,10 +1,11 @@
+import { previewHost } from '../browser/server'
 import { underline } from 'ansicolor'
 import fs from 'fs'
 import { Renderer } from '../render/Renderer'
 import { log } from './log'
 import { RenderCliOptions } from './types'
 
-const serverUrl = (port: number) => `http://localhost:${port}`
+const serverUrl = (port: number) => `http://${previewHost}:${port}`
 
 export const render = async (
   resumeFile: string,
@@ -46,7 +47,7 @@ export const render = async (
         await renderer
           .render()
           .then(() => Promise.all([renderer.reloadPreview(), renderer.addMenu(serverUrl(port))]))
-          .catch(() => {})
+          .catch((err) => log.error(err))
       }
       return
     })

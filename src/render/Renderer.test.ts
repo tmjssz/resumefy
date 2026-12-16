@@ -1,5 +1,5 @@
 import sampleResume from '@jsonresume/schema/sample.resume.json' with { type: 'json' }
-import express from 'express'
+import { Server } from 'node:http'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { readFile } from 'fs/promises'
 import { Renderer } from './Renderer'
@@ -57,7 +57,7 @@ describe('Renderer', () => {
     stepLogSpy.mockImplementation(() => mockStepLogFn)
     logSpy.mockImplementation(() => {})
     successLogSpy.mockImplementation(() => {})
-    startServerSpy.mockImplementation(() => express())
+    startServerSpy.mockImplementation(() => new Server())
   })
 
   afterEach(() => {
@@ -71,6 +71,16 @@ describe('Renderer', () => {
   })
 
   describe('launch', () => {
+    it('closes the newly launched browser if filename resolution fails', async () => {
+      vi.mocked(ResumeBrowser.launch).mockResolvedValueOnce(mockResumeBrowser)
+      vi.mocked(mockResumeBrowser.close).mockResolvedValueOnce(undefined)
+      getFilenameSpy.mockImplementationOnce(() => {
+        throw new Error('invalid filename')
+      })
+      await expect(Renderer.launch(resumeFile, options)).rejects.toThrow('invalid filename')
+      expect(mockResumeBrowser.close).toHaveBeenCalledTimes(1)
+    })
+
     it('should initialize with correct properties', async () => {
       const renderer = await Renderer.launch(
         resumeFile,
@@ -184,10 +194,34 @@ describe('Renderer', () => {
         mockThemeModule.render.mockRejectedValueOnce(renderError)
 
         await expect(() => renderer.render()).rejects.toThrow('render error')
+        expect(mockResumeBrowser.close).not.toHaveBeenCalled()
       })
     })
 
-    describe('shoud throw error if any render step fails', () => {
+    it('preserves the render error if displaying the error page also fails', async () => {
+      const renderer = new Renderer(resumeFile, options, mockResumeBrowser, { watch: true })
+      const error = new Error('theme failed')
+      const previewError = new Error('page closed')
+      const errorSpy = vi.spyOn(log, 'error').mockImplementation(() => {})
+      mockThemeModule.render.mockRejectedValueOnce(error)
+      vi.mocked(mockResumeBrowser.error).mockRejectedValueOnce(previewError)
+
+      await expect(renderer.render()).rejects.toBe(error)
+      expect(errorSpy).toHaveBeenCalledWith(previewError)
+      errorSpy.mockRestore()
+    })
+
+    it('closes the browser on a failed export without reporting success', async () => {
+      const renderer = new Renderer(resumeFile, options, mockResumeBrowser, { watch: false })
+      const error = new Error('PDF timeout')
+      vi.mocked(mockResumeBrowser.writeFiles).mockRejectedValueOnce(error)
+
+      await expect(renderer.render()).rejects.toBe(error)
+      expect(successLogSpy).not.toHaveBeenCalled()
+      expect(mockResumeBrowser.close).toHaveBeenCalledTimes(1)
+    })
+
+    describe('should throw error if any render step fails', () => {
       it('reading file fails', async () => {
         const renderer = new Renderer(resumeFile, options, mockResumeBrowser)
 
@@ -198,6 +232,7 @@ describe('Renderer', () => {
         await expect(() => renderer.render()).rejects.toThrow('read file error')
 
         expect(readFile).toHaveBeenCalledTimes(1)
+        expect(mockResumeBrowser.close).toHaveBeenCalledTimes(1)
         expect(mockResumeBrowser.error).toHaveBeenCalledTimes(1)
         expect(mockResumeBrowser.error).toHaveBeenCalledWith(readFileError)
       })
@@ -285,7 +320,7 @@ describe('Renderer', () => {
       renderer.startFileServer()
 
       expect(startServerSpy).toHaveBeenCalledTimes(1)
-      expect(startServerSpy).toHaveBeenCalledWith(expect.stringContaining('/output'), 8080)
+      expect(startServerSpy).toHaveBeenCalledWith(expect.stringContaining('/output/test-resume.pdf'), 8080)
     })
 
     it('should start file server listening on passed port', () => {
@@ -294,7 +329,7 @@ describe('Renderer', () => {
       renderer.startFileServer(3333)
 
       expect(startServerSpy).toHaveBeenCalledTimes(1)
-      expect(startServerSpy).toHaveBeenCalledWith(expect.stringContaining('/output'), 3333)
+      expect(startServerSpy).toHaveBeenCalledWith(expect.stringContaining('/output/test-resume.pdf'), 3333)
     })
   })
 

@@ -118,7 +118,7 @@ Specifies the theme to use for rendering, overriding the `.meta.theme` field in 
 
 ###### `-p, --port`
 
-Specifies the port on which the local file server will listen. This option is only applicable when used in combination with the [`--watch`](#-w---watch) and **without** the [`--headless`](#--headless) option, as the server is used to serve the generated PDF file for preview in headed watch mode.
+The preview server listens on `127.0.0.1` at the specified port and serves only the generated PDF. This option is only applicable when used in combination with the [`--watch`](#-w---watch) and **without** the [`--headless`](#--headless) option, as the server is used to serve the generated PDF file for preview in headed watch mode.
 
 ###### `-w, --watch`
 

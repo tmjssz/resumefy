@@ -2,7 +2,6 @@ import { strip } from 'ansicolor'
 import type { Browser, LaunchOptions, Page } from 'puppeteer'
 import puppeteer from 'puppeteer'
 import { createErrorHtmlRenderer } from 'error-html'
-import { existsSync } from 'fs'
 import { mkdir } from 'fs/promises'
 import { ResumePage } from './ResumePage'
 
@@ -85,9 +84,7 @@ export class ResumeBrowser {
    * @returns Promise resolving when files are written
    */
   async writeFiles(dir: string, name: string) {
-    if (!existsSync(dir)) {
-      await mkdir(dir)
-    }
+    await mkdir(dir, { recursive: true })
 
     const page = await this.getPage(0)
     return Promise.all([page.html(dir, name), page.pdf(dir, name)])
