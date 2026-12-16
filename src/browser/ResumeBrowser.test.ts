@@ -3,19 +3,16 @@ import { launch } from 'puppeteer'
 import { Browser } from 'puppeteer'
 import { ResumeBrowser } from './ResumeBrowser'
 import { ResumePage } from './ResumePage'
-import * as fs from 'fs'
-import { mkdir } from 'fs/promises'
+import { mkdtemp, rm, stat } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import * as ansicolor from 'ansicolor'
 
-vi.mock('fs')
-vi.mock('fs/promises', () => ({
-  mkdir: vi.fn(),
-}))
 vi.mock('puppeteer', () => {
   const launch = vi.fn()
   return {
     launch,
-    default: { launch }
+    default: { launch },
   }
 })
 vi.mock('ansicolor')
@@ -44,7 +41,6 @@ describe('ResumeBrowser', () => {
   let resumeBrowser: ResumeBrowser
 
   const setContentSpy = vi.spyOn(ResumePage.prototype, 'setContent')
-  const existsSyncSpy = vi.spyOn(fs, 'existsSync')
   const htmlSpy = vi.spyOn(ResumePage.prototype, 'html')
   const pdfSpy = vi.spyOn(ResumePage.prototype, 'pdf')
   const addMenuSpy = vi.spyOn(ResumePage.prototype, 'addMenu')
@@ -77,10 +73,8 @@ describe('ResumeBrowser', () => {
     vi.mocked(launch).mockResolvedValue(browser as unknown as Browser)
     errorHtmlRenderSpy.mockReturnValue('<html>Error</html>')
     setContentSpy.mockResolvedValue(undefined)
-    existsSyncSpy.mockReturnValue(false)
-    vi.mocked(mkdir).mockResolvedValue(undefined)
     htmlSpy.mockResolvedValue(undefined)
-    pdfSpy.mockResolvedValue(undefined)
+    pdfSpy.mockResolvedValue(new Uint8Array())
     addMenuSpy.mockImplementation((fn: () => void) => {
       simulateOpenPreviewClick = fn
       return Promise.resolve()
@@ -204,26 +198,22 @@ describe('ResumeBrowser', () => {
   })
 
   describe('writeFiles', () => {
-    const dir = 'test/dir'
-    const name = 'test-name'
-
-    it("should create the provided directory if it doesn't exists", async () => {
-      await resumeBrowser.writeFiles(dir, name)
-
-      expect(existsSyncSpy).toHaveBeenCalledTimes(1)
-      expect(existsSyncSpy).toHaveBeenCalledWith(dir)
-
-      expect(mkdir).toHaveBeenCalledTimes(1)
-      expect(mkdir).toHaveBeenCalledWith(dir)
+    let root: string
+    let dir: string
+    beforeEach(async () => {
+      root = await mkdtemp(join(tmpdir(), 'resumefy-'))
+      dir = join(root, 'nested', 'output')
+    })
+    afterEach(async () => {
+      await rm(root, { recursive: true, force: true })
     })
 
-    it('should NOT create the provided directory if it does exists', async () => {
-      existsSyncSpy.mockReturnValueOnce(true)
-      await resumeBrowser.writeFiles(dir, name)
+    const name = 'test-name'
 
-      expect(existsSyncSpy).toHaveBeenCalledTimes(1)
-      expect(existsSyncSpy).toHaveBeenCalledWith(dir)
-      expect(mkdir).not.toHaveBeenCalled()
+    it('creates missing parent directories and accepts existing ones', async () => {
+      await resumeBrowser.writeFiles(dir, name)
+      expect((await stat(dir)).isDirectory()).toBe(true)
+      await resumeBrowser.writeFiles(dir, name)
     })
 
     it('should write HTML and PDF files to the provided directory', async () => {

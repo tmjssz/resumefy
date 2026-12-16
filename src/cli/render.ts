@@ -1,10 +1,11 @@
+import { previewHost } from '../browser/server'
 import { underline } from 'ansicolor'
 import fs from 'fs'
 import { Renderer } from '../render/Renderer'
 import { log } from './log'
 import { RenderCliOptions } from './types'
 
-const serverUrl = (port: number) => `http://localhost:${port}`
+const serverUrl = (port: number) => `http://${previewHost}:${port}`
 
 export const render = async (
   resumeFile: string,
@@ -23,6 +24,15 @@ export const render = async (
     { watch, headless },
   )
 
+  if (watch && !headless) {
+    try {
+      port = await renderer.startFileServer(port)
+    } catch (error) {
+      await renderer.close()
+      throw error
+    }
+  }
+
   await renderer
     .render()
     .then(() => renderer.addMenu(serverUrl(port)))
@@ -36,17 +46,13 @@ export const render = async (
   if (watch) {
     log.dim(`\nWatching ${underline(resumeFile)} for changes...`)
 
-    if (!headless) {
-      renderer.startFileServer(port)
-    }
-
     fs.watch(resumeFile, async (_event, filename) => {
       if (filename) {
         log.dim(`\n[${new Date().toISOString()}]`, underline(filename), 'changed', '\n')
         await renderer
           .render()
           .then(() => Promise.all([renderer.reloadPreview(), renderer.addMenu(serverUrl(port))]))
-          .catch(() => {})
+          .catch((err) => log.error(err))
       }
       return
     })
