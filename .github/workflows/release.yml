@@ -114,34 +114,18 @@ jobs:
           name="$(node -p 'require("./package.json").name')"
           version="$(node -p 'require("./package.json").version')"
 
-          # An array, not a string: an unquoted "$args" would be word-split, which works but is
-          # exactly what shellcheck flags (SC2086) and breaks on any argument with a space.
-          args=(--provenance --access public)
-          if [ "$DRY_RUN" = "true" ]; then
-            args+=(--dry-run)
-            echo "::notice::dry run — nothing will be published"
-          fi
-
-          # Skip what is already on the registry — but only when actually publishing. On a dry run
-          # this guard is deliberately not consulted, so `npm publish --dry-run` is always reached
-          # instead of short-circuiting when the version already exists. `npm publish --dry-run`
-          # does not authenticate or contact the registry to write, but it does exercise strictly
-          # more than `yarn pack`: manifest validation and correction, tag and access resolution,
-          # and the real publish code path.
-          #
-          # For a real publish, re-publishing an existing version is an EPUBLISHCONFLICT error,
-          # which under `set -e` would abort this step — so a re-run after a partial failure must
-          # be recoverable by fixing the cause, not by burning a version.
-          #
-          # `npm view <name>@<version>` exits 0 only when that exact version exists, and 1 both for
-          # an unknown package and a known package at an unknown version. A transient failure
-          # therefore reads as "not published", and the publish that follows fails loudly on
-          # conflict rather than silently double-publishing.
-          if [ "$DRY_RUN" != "true" ] && npm view "$name@$version" version >/dev/null 2>&1; then
+          # npm 11 rejects an existing version even with publish --dry-run.
+          # Inspect the exact tarball instead. A failed lookup still falls through
+          # to npm publish so a registry error cannot silently skip a release.
+          if npm view "$name@$version" version >/dev/null 2>&1; then
             echo "::notice::$name@$version is already on the registry — skipping the publish"
+            if [ "$DRY_RUN" = "true" ]; then
+              npm pack "$tgz" --dry-run
+            fi
+          elif [ "$DRY_RUN" = "true" ]; then
+            npm publish "$tgz" --provenance --access public --dry-run
           else
-            echo "publishing $name@$version"
-            npm publish "$tgz" "${args[@]}"
+            npm publish "$tgz" --provenance --access public
           fi
 
           # Written here rather than recomputed in the next step, so the two cannot disagree.
