@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.2](https://github.com/tmjssz/resumefy/compare/v2.0.1...v2.0.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **render:** propagate PDF failures, close browsers and restrict preview access ([#190](https://github.com/tmjssz/resumefy/issues/190)) ([ef40817](https://github.com/tmjssz/resumefy/commit/ef408177a4651bd02eaa5e061bfffa6cb19ecd0c))
+
 ## [2.0.1](https://github.com/tmjssz/resumefy/compare/v2.0.0...v2.0.1) (2026-08-23)
 
 
