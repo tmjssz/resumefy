@@ -407,11 +407,11 @@ __metadata:
   linkType: hard
 
 "@jsonresume/schema@npm:^1.2.1":
-  version: 1.3.1
-  resolution: "@jsonresume/schema@npm:1.3.1"
+  version: 1.11.0
+  resolution: "@jsonresume/schema@npm:1.11.0"
   dependencies:
     jsonschema: "npm:^1.4.1"
-  checksum: 10c0/821d9d3d7532a39b916b6a3d91bcc315effd9bcf1aa5c346db38915961f2340c49a51a226228acdfa62e361b0094fbe03f44a4e11d9c9bdbb76458ab80c500ee
+  checksum: 10c0/867bc7aa02eba00e439505742425fbd4eec9195471eed35f200297d9726ac92d7355dcb24ef37c10c5289379cefcc2625398742886e8bd8405ce68615a93467b
   languageName: node
   linkType: hard
 
