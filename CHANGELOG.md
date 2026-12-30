@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.0.0](https://github.com/tmjssz/resumefy/compare/v2.0.2...v3.0.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* Resumefy requires Node.js ^24.24.0 || >=26.15.0. Users on Node.js 22 can stay on Resumefy 2.x.
+
+### Features
+
+* drop Node.js 22 support and upgrade error-html ([#198](https://github.com/tmjssz/resumefy/issues/198)) ([32e67ba](https://github.com/tmjssz/resumefy/commit/32e67ba8566cff3968cb085faa0d609be2c347c3))
+
 ## [2.0.2](https://github.com/tmjssz/resumefy/compare/v2.0.1...v2.0.2) (2026-12-16)
 
 
