@@ -1389,14 +1389,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"error-html@npm:^0.6.0":
-  version: 0.6.0
-  resolution: "error-html@npm:0.6.0"
+"error-html@npm:^0.7.1":
+  version: 0.7.1
+  resolution: "error-html@npm:0.7.1"
   dependencies:
     errorstacks: "npm:^2.4.2"
     escape-goat: "npm:^4.0.0"
     highlight.js: "npm:^11.13.0"
-  checksum: 10c0/6b146edc7b43bfe1225b15329b69e364c72d10a57702ea27ba269c9237e7c287e99688076fa52ab5d11131245c2c23c551183ef3fb457012516497256abe7dc5
+  checksum: 10c0/3171055110a623310c1ba066bdbdc1d1ccac4135f098d929b25cf49b903a69043f8c3f417a225e88a1c1299433429f8647681591ced6fee3535df601563ecb7d
   languageName: node
   linkType: hard
 
@@ -2878,7 +2878,7 @@ __metadata:
     "@vitest/coverage-v8": "npm:^5.0.5"
     ansicolor: "npm:^2.0.3"
     commander: "npm:^15.0.0"
-    error-html: "npm:^0.6.0"
+    error-html: "npm:^0.7.1"
     eslint: "npm:^10.9.0"
     express: "npm:^5.1.0"
     globals: "npm:^17.11.0"

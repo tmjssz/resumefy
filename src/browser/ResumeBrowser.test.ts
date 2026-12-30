@@ -18,13 +18,6 @@ vi.mock('puppeteer', () => {
 vi.mock('ansicolor')
 vi.mock('./ResumePage')
 
-// error-html exposes a factory rather than a class, so there is no prototype to
-// spy on; mock the module and hand back a stable render mock instead.
-const { errorHtmlRenderSpy } = vi.hoisted(() => ({ errorHtmlRenderSpy: vi.fn() }))
-vi.mock('error-html', () => ({
-  createErrorHtmlRenderer: () => ({ render: errorHtmlRenderSpy }),
-}))
-
 describe('ResumeBrowser', () => {
   const firstPage = {
     addMenu: vi.fn(),
@@ -71,7 +64,6 @@ describe('ResumeBrowser', () => {
     resumeBrowser = new ResumeBrowser(browser as unknown as Browser)
 
     vi.mocked(launch).mockResolvedValue(browser as unknown as Browser)
-    errorHtmlRenderSpy.mockReturnValue('<html>Error</html>')
     setContentSpy.mockResolvedValue(undefined)
     htmlSpy.mockResolvedValue(undefined)
     pdfSpy.mockResolvedValue(new Uint8Array())
@@ -143,24 +135,27 @@ describe('ResumeBrowser', () => {
   })
 
   describe('error', () => {
-    describe('if running in headless mode', () => {
+    describe('in a visible browser', () => {
       beforeEach(() => {
         browser.process = vi.fn().mockReturnValue({ spawnargs: [] })
       })
 
       it('should render an error to the first page of the browser', async () => {
-        const error = new Error('Test error')
+        const error = new TypeError('Invalid <theme>')
+        error.stack = error.message + '\n    at renderTheme (theme.js:12:3)'
 
         const page = await resumeBrowser.error(error)
 
         expect(page).toBeInstanceOf(ResumePage)
-        expect(setContentSpy).toHaveBeenCalledWith('<html>Error</html>')
+        const [html] = setContentSpy.mock.calls[0]
+        expect(html).toContain('TypeError')
+        expect(html).toContain('Invalid &lt;theme&gt;')
+        expect(html).not.toContain('<theme>')
+        expect(html).toContain('renderTheme')
 
         expect(stripSpy).toHaveBeenCalledTimes(2)
         expect(stripSpy).toHaveBeenNthCalledWith(1, error.message)
         expect(stripSpy).toHaveBeenNthCalledWith(2, error.stack)
-
-        expect(errorHtmlRenderSpy).toHaveBeenCalledWith(error)
       })
 
       it("should wrap thrown object if it's not instance of Error", async () => {
@@ -169,13 +164,11 @@ describe('ResumeBrowser', () => {
         const page = await resumeBrowser.error('Test error')
 
         expect(page).toBeInstanceOf(ResumePage)
-        expect(setContentSpy).toHaveBeenCalledWith('<html>Error</html>')
+        expect(setContentSpy).toHaveBeenCalledWith(expect.stringContaining(error.message))
 
         expect(stripSpy).toHaveBeenCalledTimes(2)
         expect(stripSpy).toHaveBeenNthCalledWith(1, error.message)
         expect(stripSpy).toHaveBeenNthCalledWith(2, expect.stringContaining(error.message))
-
-        expect(errorHtmlRenderSpy).toHaveBeenCalledWith(error)
       })
     })
 
@@ -186,7 +179,6 @@ describe('ResumeBrowser', () => {
 
       expect(page).toBeUndefined()
       expect(setContentSpy).not.toHaveBeenCalled()
-      expect(errorHtmlRenderSpy).not.toHaveBeenCalled()
     })
   })
 
