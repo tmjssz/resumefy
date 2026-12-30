@@ -22,7 +22,7 @@ Resumefy renders a JSON resume to HTML and PDF with [Puppeteer](https://github.c
 
 ## Getting started
 
-To get started with Resumefy, follow these steps:
+Resumefy requires Node.js 24.24.0 or later in the 24.x line, or Node.js 26.15.0 or newer. If you need Node.js 22, install `resumefy@2`.
 
 1. **Install Resumefy and a Theme**
    
