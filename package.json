@@ -57,7 +57,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@tmjssz/jsonresume-theme-even": "^0.4.1",
+    "@tmjssz/jsonresume-theme-even": "^0.5.0",
     "@types/express": "^5.0.0",
     "@types/node": "^26",
     "@vitest/coverage-v8": "^5.0.5",

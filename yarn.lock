@@ -616,16 +616,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tmjssz/jsonresume-theme-even@npm:^0.4.1":
-  version: 0.4.1
-  resolution: "@tmjssz/jsonresume-theme-even@npm:0.4.1"
+"@tmjssz/jsonresume-theme-even@npm:^0.5.0":
+  version: 0.5.0
+  resolution: "@tmjssz/jsonresume-theme-even@npm:0.5.0"
   dependencies:
     "@rbardini/html": "npm:^1.0.0"
     micromark: "npm:^2.11.0"
     striptags: "npm:^3.2.0"
   bin:
     jsonresume-theme-even: bin/cli.js
-  checksum: 10c0/6ac828a744a7d97f3296582bc12f3df81b4243be8c888002c854bb5bec6e0c1d4cf64c9f2c4d47b03f2a29c441472ab3a6c5bdbdb553260efb8e4d52ecd85d30
+  checksum: 10c0/24d1ec525ac0bcc3e9d1edfc2abbf01087f2e5527bca9e100e2fa107a6ce4bd0218221b9877b0f764336ed0ce6e723d73eebdb77f0a3e00903bd008c029d0545
   languageName: node
   linkType: hard
 
@@ -2880,7 +2880,7 @@ __metadata:
   dependencies:
     "@eslint/js": "npm:^10.0.1"
     "@jsonresume/schema": "npm:^1.2.1"
-    "@tmjssz/jsonresume-theme-even": "npm:^0.4.1"
+    "@tmjssz/jsonresume-theme-even": "npm:^0.5.0"
     "@types/express": "npm:^5.0.0"
     "@types/node": "npm:^26"
     "@vitest/coverage-v8": "npm:^5.0.5"
